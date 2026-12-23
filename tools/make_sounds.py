@@ -108,3 +108,52 @@ def music_tense():
 
 write("music_calm.wav", music_calm())
 write("music_tense.wav", music_tense())
+
+
+# --- Her voice (placeholders): hiss, rasping breath, screech ---
+def hiss(seed, dur):
+    """Long breathy hiss: high-passed noise swelling and fading."""
+    rnd = random.Random(seed)
+    out, y = [], 0.0
+    n = int(RATE * dur)
+    for i in range(n):
+        x = rnd.uniform(-1, 1)
+        y = 0.7 * y + 0.3 * x
+        env = math.sin(math.pi * i / n) ** 1.5
+        out.append((x - y) * env)
+    return out
+
+
+def rasp(seed, dur):
+    """Dry rattling exhale: low growl (AM noise) with a throaty wobble."""
+    rnd = random.Random(seed)
+    out, y = [], 0.0
+    n = int(RATE * dur)
+    for i in range(n):
+        t = i / RATE
+        y += 0.25 * (rnd.uniform(-1, 1) - y)
+        env = math.sin(math.pi * i / n) ** 2
+        grit = 0.5 + 0.5 * math.sin(2 * math.pi * (38 + 6 * math.sin(2 * math.pi * 3 * t)) * t)
+        out.append(y * grit * env + 0.25 * math.sin(2 * math.pi * 72 * t) * env * grit)
+    return out
+
+
+def screech(seed, dur):
+    """Hunt cry: two dissonant sliding tones plus noise."""
+    rnd = random.Random(seed)
+    out = []
+    n = int(RATE * dur)
+    p1 = p2 = 0.0
+    for i in range(n):
+        t = i / RATE
+        k = i / n
+        env = min(1.0, t / 0.05) * math.exp(-k * 2.2)
+        p1 += 2 * math.pi * (520 + 700 * k + 40 * math.sin(2 * math.pi * 11 * t)) / RATE
+        p2 += 2 * math.pi * (557 + 640 * k) / RATE
+        out.append(env * (math.sin(p1) + 0.8 * math.sin(p2) + 0.5 * rnd.uniform(-1, 1)))
+    return out
+
+
+write("ghost_hiss.wav", hiss(21, 1.8))
+write("ghost_rasp.wav", rasp(22, 1.6))
+write("ghost_screech.wav", screech(23, 1.3))

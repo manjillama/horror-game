@@ -76,6 +76,9 @@ var debug_beacon: MeshInstance3D
 var _nav: NavigationAgent3D
 var _step_heavy: AudioStreamPlayer3D
 var _step_drag: AudioStreamPlayer3D
+var _voice: AudioStreamPlayer3D     # hiss / rasp / screech: tells you roughly where she is
+var _voice_clips := {}
+var _voice_t := 6.0
 var _stride := 0.0
 var _scan_base := 0.0
 var _scan_t := 0.0
@@ -151,6 +154,13 @@ func _setup_audio() -> void:
 	# Her gait is uneven: a heavy step, then a dragging foot. Learn to recognise it.
 	_step_heavy = _make_3d_player("res://audio/ghost_step.wav", 6.0)
 	_step_drag = _make_3d_player("res://audio/ghost_drag.wav", 0.0)
+	_voice = _make_3d_player("", 2.0)
+	_voice.max_distance = 60.0
+	_voice.unit_size = 7.0
+	for n in ["hiss", "rasp", "screech"]:
+		var path := "res://audio/ghost_%s.wav" % n
+		if ResourceLoader.exists(path):
+			_voice_clips[n] = load(path)
 
 
 func _make_3d_player(path: String, volume_db: float) -> AudioStreamPlayer3D:
@@ -440,7 +450,11 @@ func break_lock() -> void:
 # --- States --------------------------------------------------------------------
 
 func _enter(s: State) -> void:
+	var was := state
 	state = s
+	if s == State.HUNT and was != State.HUNT:
+		_speak("screech", 6.0)  # she has seen you
+		_voice_t = 3.0
 	if s != State.INVESTIGATE:
 		_approach_mult = 1.0
 	match s:
@@ -708,8 +722,43 @@ func _farthest_point_from_player() -> Vector3:
 	return best
 
 
+## She makes sounds too: a hiss or rasp every so often, more when she is hunting.
+## They are 3D, so you can tell roughly where she is (and how close) without seeing her.
+func _speak(clip: String, volume_db: float) -> void:
+	if not _voice_clips.has(clip):
+		return
+	_voice.stream = _voice_clips[clip]
+	_voice.volume_db = volume_db
+	_voice.pitch_scale = randf_range(0.9, 1.1)
+	_voice.play()
+
+
+func _tick_voice(delta: float) -> void:
+	_voice_t -= delta
+	if _voice_t > 0.0:
+		return
+	var listening := _inspect_target != null and _inspect_left > 0.0
+	match state:
+		State.PATROL:
+			_speak("hiss" if randf() < 0.5 else "rasp", -4.0)
+			_voice_t = randf_range(8.0, 15.0)
+		State.INVESTIGATE, State.SEARCH:
+			if listening:
+				_speak("rasp", -9.0)   # a slow, wet breath at your locker
+				_voice_t = randf_range(1.8, 2.4)
+			else:
+				_speak("rasp" if randf() < 0.6 else "hiss", 0.0)
+				_voice_t = randf_range(4.0, 8.0)
+		State.HUNT:
+			_speak("rasp", 3.0)
+			_voice_t = randf_range(2.5, 4.0)
+		_:
+			_voice_t = randf_range(10.0, 16.0)
+
+
 ## Placeholder for her uneven, limping gait (visual only for now).
 func _animate(delta: float) -> void:
+	_tick_voice(delta)
 	if velocity.length() > 0.1:
 		_stride += velocity.length() * delta
 		if _stride >= 1.7:

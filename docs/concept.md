@@ -36,3 +36,6 @@
 2. Playtest and tune the hunt rhythm.
 3. Then story, real environment art, sound.
 4. Vertical slice.
+
+## Parked ideas
+- **Backward-foot footprints.** Parked: no good in-world reason yet for why she leaves prints, or what reading them gives the player. Wanted: a clear rough idea of where she has been. Revisit once the story/objective loop exists. Rejected for now: "wet trail" (no reason her feet are wet), "lantern reveal" (needs a resource system first).
