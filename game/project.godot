@@ -1,0 +1,12 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+config/name="Kuhiro Kot"
+run/main_scene="res://level/scenario_menu.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+
+[autoload]
+Names="*res://autoload/names.gd"
+Difficulty="*res://autoload/difficulty.gd"
+WindowControls="*res://autoload/window_controls.gd"
