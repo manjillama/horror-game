@@ -11,8 +11,18 @@ const LIST := [
 		"path": "res://level/locker_test.tscn",
 	},
 	{
-		"name": "Full palace",
-		"desc": "The whole level: patrols, director pacing, four lockers, cover and fog.",
+		"name": "Asset gallery (no ghost)",
+		"desc": "Walk along a row of every kit piece with lighting presets. Nothing hunts you.",
+		"path": "res://level/gallery.tscn",
+	},
+	{
+		"name": "Kit room (Blender assets)",
+		"desc": "One room built from the Blender kit: walls, doorway, pillar, bed, locker. Judge the look and scale.",
+		"path": "res://level/kit_room.tscn",
+	},
+	{
+		"name": "Palace (old grey-box)",
+		"desc": "The first test level: small, four lockers.",
 		"path": "res://level/test_level.tscn",
 	},
 ]
