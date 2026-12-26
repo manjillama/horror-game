@@ -1,4 +1,4 @@
-# Kuhiro Kot: 3D horror game (Godot 4.8)
+# Kuhiro: 3D horror game (Godot 4.8)
 
 Read this first, then `docs/HANDOFF.md` (current state, decisions, what to do next) and `docs/concept.md` (setting, folklore, pillars).
 
@@ -6,7 +6,7 @@ Read this first, then `docs/HANDOFF.md` (current state, decisions, what to do ne
 A first-person horror game in the spirit of Alien: Isolation: an unscripted hunting ghost, hiding in lockers and under beds, no weapons.
 Setting: an abandoned royal palace in a fog-bound forest in Nepal. Target look: **photoreal, PS4/PS5 class**.
 
-**All names and story are working titles and are NOT locked** (palace "Nalini Mahal", villagers' name "Kuhiro Kot", ghost "Kichkandi").
+**All names and story are working titles and are NOT locked** (palace "Nalini Mahal", game title "Kuhiro", villagers' name for the palace "Kuhiro Kot", ghost "Kichkandi").
 Do not hard-code story into gameplay. Names live in `game/autoload/names.gd`. Prototype mechanics first, then story, then art.
 
 ## Rules the owner has set (keep following them)

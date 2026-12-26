@@ -1,4 +1,4 @@
-# Kuhiro Kot
+# Kuhiro
 
 A first-person horror prototype (Godot 4) in the spirit of *Alien: Isolation*: an unscripted ghost hunts you through an abandoned, fog-bound palace. No weapons. Hide, listen, hold your breath.
 
@@ -15,7 +15,6 @@ A first-person horror prototype (Godot 4) in the spirit of *Alien: Isolation*: a
 git clone https://github.com/manjillama/horror-game.git
 cd horror-game
 ```
-Use your own GitHub credentials (the repo is private).
 
 The first time you open the project Godot imports every asset, which takes a few minutes. You can do it ahead of time from a terminal:
 ```bash

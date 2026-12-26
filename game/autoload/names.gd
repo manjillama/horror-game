@@ -5,7 +5,7 @@ extends Node
 ##     never these names. Read them from here only for player-facing text.
 ##   - To rename anything, edit this file (plus config/name in project.godot).
 
-const GAME_TITLE := "Kuhiro Kot"         # working title
+const GAME_TITLE := "Kuhiro"             # working title
 const PALACE_NAME := "Nalini Mahal"      # working: original palace name
 const PALACE_ALIAS := "Kuhiro Kot"       # working: what villagers call it now
 const GHOST_NAME := "Kichkandi"          # working: ghost name shown to the player

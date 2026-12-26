@@ -1,4 +1,4 @@
-# Kuhiro Kot — Concept Sheet (draft)
+# Kuhiro — Concept Sheet (draft)
 
 > **All names below are working titles.** They are defined only in `game/autoload/names.gd`
 > (plus `config/name` in `game/project.godot`). Code and scene files use neutral terms
@@ -6,7 +6,7 @@
 
 ## Setting
 - **Nalini Mahal**: original name of the royal palace (Palpa region, Nepal).
-- **Kuhiro Kot** ("fog fort"): the name nearby villagers use now. Working game title.
+- **Kuhiro Kot** ("fog fort"): the name nearby villagers use for the palace now. The game itself is titled **Kuhiro**.
 - Abandoned, deep in forest, wrapped in eerie fog 24/7. Rana-era / Newar-style architecture:
   courtyards, carved timber windows, narrow stairwells, storerooms, kitchens, shrine room, cellar.
 
