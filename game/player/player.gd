@@ -20,7 +20,7 @@ const RAISE_DIST := 0.75       # peek up over cover (Space) from a crouch
 const RAISE_STAND := 0.12      # standing: just onto tiptoes
 const GRACE_REGEN_TIME := 6.0  # seconds to refill from empty (after the cooldown)
 const PEEK_MIN_COST_FRAC := 0.25  # every peek that she watches costs at least this share of the grace
-const INTERACT_RANGE := 2.0
+const INTERACT_RANGE := 2.6
 const DOOR_NOISE := 5.0        # radius heard when entering / leaving a hiding spot
 const BREATH_NOISE_INTERVAL := 2.5   # normal breathing in a locker: faint, audible only up close
 const BREATH_NOISE_RADIUS := 2.5
@@ -63,8 +63,20 @@ var _breath_timer := 1.0
 var _gasp_lock := 0.0
 var _hide_yaw := 0.0
 var peek_blocked := false     # she is close and looking at the locker: you cannot risk the cracks
+var _hide_eye := 1.5
+var _always_peek := false
 var _crack_t := 0.0          # 0 = deep in the locker, 1 = eye at the cracks
 var _col: CollisionShape3D
+## Climbing through a window: seconds into the move (< 0 = not vaulting).
+const VAULT_TIME := 0.9
+const VAULT_NOISE := 8.0
+var _vault_t := -1.0
+var _caught_by: Node3D
+var _caught_t := 0.0
+var _fade: ColorRect
+var _yaw0 := 0.0
+var _vault_from := Vector3.ZERO
+var _vault_to := Vector3.ZERO
 
 const STEP_VOLUME_DB := {Stance.CROUCH: -22.0, Stance.WALK: -11.0, Stance.RUN: -3.0}
 var _step_streams: Array[AudioStream] = []
@@ -95,9 +107,10 @@ func _ready() -> void:
 	flashlight = SpotLight3D.new()
 	flashlight.spot_range = 22.0
 	flashlight.spot_angle = 28.0
-	flashlight.spot_attenuation = 0.8
-	flashlight.light_energy = 2.2
+	flashlight.light_energy = 3.5
 	flashlight.shadow_enabled = true
+	# Held a little to the side and below the eye: a spot whose tip sits exactly on the camera did not light anything.
+	flashlight.position = Vector3(0.18, -0.14, -0.12)
 	camera.add_child(flashlight)
 
 	_setup_audio()
@@ -163,25 +176,33 @@ func _notification(what: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _caught_by != null:
+		_caught_step(delta)
+		return
 	if is_hidden:
 		stance = Stance.IDLE
 		velocity = Vector3.ZERO
 		peek_watched = false
-		prompt = "Click: leave     Space: hold breath     Hold Q: peek through the cracks"
+		prompt = "Click: leave     Space: hold breath" if _always_peek else "Click: leave     Space: hold breath     Hold Q: peek through the cracks"
 		if peek_blocked:
 			prompt = "Too risky to peek - she is right there"
-		var want_peek := Input.is_action_pressed("locker_peek")
-		peek_blocked = want_peek and _ghost_watching_locker()
+		var want_peek := Input.is_action_pressed("locker_peek") or _always_peek
+		peek_blocked = want_peek and not _always_peek and _ghost_watching_locker()
 		if peek_blocked:
 			want_peek = false  # too dangerous: you pull your eye back from the cracks
 		_crack_t = move_toward(_crack_t, 1.0 if want_peek else 0.0, delta * (12.0 if peek_blocked else 5.0))
-		head.position = Vector3(0, 1.5, lerpf(CRACK_DEEP_Z, CRACK_FRONT_Z, _crack_t))
+		head.position = Vector3(0, _hide_eye, lerpf(CRACK_DEEP_Z, CRACK_FRONT_Z, _crack_t))
 		_clamp_hidden_view(rotation.y)
 		_breathing(delta)
 		return
+	if _vault_t >= 0.0:
+		_vault_step(delta)
+		return
 	_breath = minf(_breath + delta * breath_max() / BREATH_RECOVER_TIME, breath_max())
 	breath_held = false
-	prompt = "Click to hide" if _aimed_locker() != null else ""
+	var aimed := _aimed_locker()
+	_set_highlight(aimed)
+	prompt = aimed.hide_prompt if aimed != null else ("Click: climb through" if _aimed_window() != null else "")
 
 	var dir_in := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var moving := dir_in.length() > 0.1
@@ -261,12 +282,122 @@ func _aimed_locker() -> Locker:
 
 
 func _interact() -> void:
+	if _vault_t >= 0.0:
+		return
 	if is_hidden:
 		_leave_locker()
 		return
 	var l := _aimed_locker()
 	if l != null:
 		_enter_locker(l)
+		return
+	var w := _aimed_window()
+	if w != null:
+		_start_vault(w)
+
+
+## A window you are facing, close to its sill (only windows big enough to climb through exist).
+var _hl_locker: Locker
+
+
+func _set_highlight(l: Locker) -> void:
+	if l == _hl_locker:
+		return
+	if _hl_locker != null and is_instance_valid(_hl_locker):
+		_hl_locker.set_aimed(false)
+	_hl_locker = l
+	if l != null:
+		l.set_aimed(true)
+
+
+func _aimed_window() -> Node3D:
+	var fwd := -global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	for w in get_tree().get_nodes_in_group("vault_window"):
+		var axis: Vector3 = w.get_meta("axis")
+		var rel: Vector3 = global_position - w.global_position
+		rel.y = 0.0
+		var d := rel.dot(axis)
+		var lateral := (rel - axis * d).length()
+		if absf(d) > 1.6 or absf(d) < 0.1 or lateral > float(w.get_meta("width")) * 0.5 + 0.1:
+			continue
+		if fwd.dot(-axis * signf(d)) < 0.55:
+			continue
+		return w
+	return null
+
+
+func _start_vault(w: Node3D) -> void:
+	var axis: Vector3 = w.get_meta("axis")
+	var d := (global_position - w.global_position).dot(axis)
+	_vault_from = global_position
+	_vault_to = w.global_position - axis * signf(d) * 1.3
+	_vault_to.y = _vault_from.y
+	_vault_t = 0.0
+	_col.disabled = true
+	velocity = Vector3.ZERO
+	noise_emitted.emit(global_position, VAULT_NOISE * noise_mult)
+
+
+func _vault_step(delta: float) -> void:
+	_vault_t += delta / VAULT_TIME
+	var t := clampf(_vault_t, 0.0, 1.0)
+	var ease_t := t * t * (3.0 - 2.0 * t)
+	global_position = _vault_from.lerp(_vault_to, ease_t) + Vector3(0, 0.5 * sin(PI * t), 0)
+	stance = Stance.IDLE
+	prompt = ""
+	if _vault_t >= 1.0:
+		_vault_t = -1.0
+		_col.disabled = false
+		global_position = _vault_to
+		velocity = Vector3.ZERO
+		noise_emitted.emit(global_position, VAULT_NOISE * 0.6 * noise_mult)
+
+
+## She has you. Control is lost: you spin toward her, are knocked to the floor and look up at her.
+func begin_caught(by: Node3D) -> void:
+	if is_hidden:
+		_leave_locker()
+	_vault_t = -1.0
+	_col.disabled = false
+	_caught_by = by
+	_caught_t = 0.0
+	_crouching = false
+	flashlight.visible = true
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	_fade = ColorRect.new()
+	_fade.color = Color(0, 0, 0, 0)
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_fade)
+	add_child(layer)
+
+
+func _caught_step(delta: float) -> void:
+	_caught_t += delta
+	var t := _caught_t
+	var face := _caught_by.global_position + Vector3(0, 1.85, 0)
+	var eye := head.global_position
+	var flat := Vector3(face.x - eye.x, 0, face.z - eye.z)
+	var yaw := atan2(-flat.x, -flat.z)
+	rotation.y = lerp_angle(rotation.y, yaw, minf(1.0, 10.0 * delta))
+	# knocked backwards and down
+	var fall := smoothstep(0.15, 0.9, t)
+	var bounce := 0.04 * sin(clampf((t - 0.9) * 14.0, 0.0, 6.0)) * (1.0 - smoothstep(0.9, 1.4, t))
+	head.position = Vector3(0, lerpf(EYE_STAND, 0.22, fall) + bounce, lerpf(0.0, 0.25, fall))
+	var pitch := atan2(face.y - head.global_position.y, maxf(flat.length(), 0.3))
+	head.rotation.x = lerpf(head.rotation.x, clampf(pitch, 0.0, 1.45) * fall, minf(1.0, 8.0 * delta))
+	camera.rotation.z = lerpf(0.0, 0.32, fall) + sin(t * 41.0) * 0.012 * smoothstep(1.0, 2.5, t)
+	camera.h_offset = randf_range(-1.0, 1.0) * 0.015 * smoothstep(0.8, 2.6, t)
+	camera.v_offset = randf_range(-1.0, 1.0) * 0.015 * smoothstep(0.8, 2.6, t)
+	camera.fov = lerpf(75.0, 92.0, smoothstep(0.1, 1.2, t))
+	if t < 0.8:
+		move_and_collide(-global_transform.basis.z * -1.2 * delta)   # shoved backwards
+	flashlight.light_energy = 3.5 * (0.5 + 0.5 * sin(t * 37.0) * sin(t * 13.0)) if t > 0.4 else 3.5
+	if _fade != null:
+		_fade.color.a = smoothstep(2.2, 2.9, t)
 
 
 func _enter_locker(l: Locker) -> void:
@@ -284,7 +415,9 @@ func _enter_locker(l: Locker) -> void:
 	_hide_yaw = rotation.y
 	head.rotation = Vector3.ZERO
 	_crack_t = 0.0
-	head.position = Vector3(0, 1.5, CRACK_DEEP_Z)
+	_hide_eye = l.eye_y
+	_always_peek = l.kind == "bed"
+	head.position = Vector3(0, _hide_eye, CRACK_DEEP_Z)
 	_lean = 0.0
 	_raise = 0.0
 	noise_emitted.emit(global_position, DOOR_NOISE)
@@ -298,7 +431,7 @@ func _leave_locker() -> void:
 	_locker = null
 	is_hidden = false
 	_col.disabled = false
-	global_position = l.global_position + l.global_transform.basis.z * 1.1
+	global_position = l.global_position + l.global_transform.basis.z * l.exit_dist
 	global_position.y = 0.05
 	rotation.y = _hide_yaw
 	_eye_base = EYE_STAND

@@ -65,7 +65,15 @@ def flat(name, rgb, rough=0.9, metal=0.0):
 WALL = lambda: textured("wall", "plaster_brick")
 WOOD = lambda: textured("wood", "wood_old", 0.8)
 STONE = lambda: textured("stone", "stone_old")
-BRASS = lambda: flat("brass", (0.42, 0.30, 0.10), 0.5, 0.8)
+def _old_metal(name="brass_t", tex="brass_old"):
+    new = name not in MATS
+    m = textured(name, tex, 0.55)
+    if new:
+        m.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 0.55
+    return m
+
+
+BRASS = lambda: _old_metal()
 CLOTH = lambda: flat("cloth", (0.07, 0.05, 0.045), 1.0)
 
 
@@ -296,6 +304,8 @@ def wall_window(length=4.0):
 
 
 def pillar():
+    MISSING_FLUTES = RND.sample(range(8), 2)
+    tilt = (RND.uniform(0.03, 0.1), RND.uniform(-0.12, 0.12), RND.uniform(-0.06, 0.06))
     parts = [box((1.1, 1.1, 0.2), (0, 0, 0.1), STONE(), bevel=0.03),
              box((0.95, 0.95, 0.2), (0, 0, 0.3), STONE(), bevel=0.03),
              cyl(0.5, 0.2, (0, 0, 0.5), STONE(), 20, 0.4),
@@ -303,17 +313,17 @@ def pillar():
              cyl(0.38, 0.12, (0, 0, 2.99), STONE(), 16, 0.38),
              cyl(0.3, 0.1, (0, 0, 3.1), STONE(), 12, 0.3)]
     for i in range(8):
-        if i in (2, 5):
+        if i in MISSING_FLUTES:
             continue
         a = i * math.tau / 8
         parts.append(box((0.04, 0.04, 2.3), (math.cos(a) * 0.32, math.sin(a) * 0.32, 1.7), STONE(), bevel=0))
     cap = [box((0.5, 0.5, 0.22), (0, 0, 3.26), WOOD(), bevel=0.02), box((1.5, 0.22, 0.2), (0, 0, 3.42), WOOD(), bevel=0.02),
            box((0.12, 0.2, 0.55), (0.5, 0, 3.15), WOOD(), rot=(0, -0.7, 0), bevel=0.01),
            sphere(0.09, (0.72, 0, 3.42), WOOD(), (1, 1, 1.4))]             # one strut and one end carved; the other fell off
-    rotate_about(cap, (0, 0, 3.1), (0.07, 0.1, 0.05))                     # the bracket is slipping off the shaft
+    rotate_about(cap, (0, 0, 3.1), tilt)                     # the bracket is slipping off the shaft
     parts += cap
     o = join(parts, "pillar")
-    chip(o, [(0.3, 0.25, 1.4), (-0.3, -0.2, 2.2), (0.2, 0.3, 0.6)], size=(0.35, 0.6))     # chunks blown out of the shaft
+    chip(o, [(RND.uniform(-0.4, 0.4), RND.uniform(-0.3, 0.3), RND.uniform(0.6, 2.4)) for _ in range(3)], size=(0.35, 0.6))     # chunks blown out of the shaft
     chip(o, [(0.35, 0.2, 0.15), (-0.5, 0.4, 0.2), (0.55, 0, 3.45)], size=(0.2, 0.4))
     groove(o, 0.0, 2.0, 1.4, 0.05, 1.0, 0.03, 0.4)
     uv_cube(o)
@@ -434,8 +444,18 @@ def rubble():
     return o
 
 
+def seeded(fn, seed):
+    def run():
+        RND.seed(seed)
+        return fn()
+    return run
+
+
 PIECES = [("wall_4m", wall_plain), ("wall_door", wall_door), ("wall_window", wall_window),
-          ("pillar", pillar), ("bed", bed), ("locker", locker), ("chest", chest), ("diya_stand", diya_stand), ("rubble", rubble)]
+          ("pillar", pillar), ("pillar_b", seeded(pillar, 101)), ("pillar_c", seeded(pillar, 202)),
+          ("bed", bed), ("locker", locker), ("chest", chest), ("chest_b", seeded(chest, 77)),
+          ("diya_stand", diya_stand),
+          ("rubble", rubble), ("rubble_b", seeded(rubble, 303)), ("rubble_c", seeded(rubble, 404))]
 
 
 def export(o, name):
@@ -474,16 +494,17 @@ def render_piece(o, name, cam_loc, target):
 VIEWS = {"wall_4m": ((4.5, -6, 2.4), (0, 0, 1.7)), "wall_door": ((3.5, -6.5, 2.2), (0, 0, 1.7)),
          "wall_window": ((3.5, -6.5, 2.2), (0, 0, 1.8)), "pillar": ((3.6, -5.2, 2.6), (0, 0, 1.7)),
          "bed": ((3.4, -3.8, 2.2), (0, 0, 0.9)), "locker": ((2.2, -3.3, 1.8), (0, 0, 1.0)),
-         "chest": ((1.8, -2.4, 1.2), (0, 0, 0.35)), "rubble": ((2.2, -3.0, 1.4), (0, 0, 0.3)), "diya_stand": ((1.4, -2.0, 1.2), (0, 0, 0.7))}
+         "chest": ((1.8, -2.4, 1.2), (0, 0, 0.35)), "rubble": ((2.2, -3.0, 1.4), (0, 0, 0.3)), "rubble_b": ((2.2, -3.0, 1.4), (0, 0, 0.3)), "rubble_c": ((2.2, -3.0, 1.4), (0, 0, 0.3)), "pillar_b": ((3.6, -5.2, 2.6), (0, 0, 1.7)), "pillar_c": ((3.6, -5.2, 2.6), (0, 0, 1.7)), "chest_b": ((1.8, -2.4, 1.2), (0, 0, 0.35)), "diya_stand": ((1.4, -2.0, 1.2), (0, 0, 0.7))}
 
-only = [a for a in sys.argv if a.startswith("--only=")]
-want = only[0].split("=")[1].split(",") if only else None
-for name, fn in PIECES:
-    if want and name not in want:
-        continue
-    clear()
-    o = fn()
-    o.location = (0, 0, 0)
-    export(o, name)
-    print("exported", name, len(o.data.polygons), "faces")
-    render_piece(o, name, *VIEWS[name])
+if __name__ == "__main__":
+    only = [a for a in sys.argv if a.startswith("--only=")]
+    want = only[0].split("=")[1].split(",") if only else None
+    for name, fn in PIECES:
+        if want and name not in want:
+            continue
+        clear()
+        o = fn()
+        o.location = (0, 0, 0)
+        export(o, name)
+        print("exported", name, len(o.data.polygons), "faces")
+        render_piece(o, name, *VIEWS[name])

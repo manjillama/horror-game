@@ -19,9 +19,9 @@ const SPEEDS := {
 	State.HUNT: 6.5, State.RETREAT: 2.2,  # hunt is faster than the player's run (5.5)
 }
 ## --- Vision rules (what she can and cannot see) ---
-const SIGHT_RANGE_LIT := 40.0     # player's flashlight is on: a beacon she can see across a room
-const SIGHT_RANGE_DARK := 14.0    # flashlight off: seen across a room, but not in the far dark
-const CROUCH_SIGHT_MULT := 0.6    # crouching shrinks the range
+const SIGHT_RANGE_LIT := 70.0     # player's flashlight is on: a beacon she can see across a room
+const SIGHT_RANGE_DARK := 45.0    # flashlight off: seen across a room, but not in the far dark
+const CROUCH_SIGHT_MULT := 0.85    # crouching shrinks the range
 const SIGHT_FOV_DEG := 110.0      # she must be facing you (except at point-blank range)
 ## Presence sense: she feels you nearby even when you are behind her (needs a clear line).
 const PROXIMITY_RADIUS := 4.0      # while you are moving
@@ -30,7 +30,10 @@ const SUSPICION_TRIGGER := 0.7
 const SUSPICION_TURN := 0.3         # she stops and turns toward you at this level
 const RETREAT_HEARING := 5.0       # while walking away she still hears you this close
 const SPRINT_HEARD_RADIUS := 12.0  # noise at least this loud makes her hurry to the spot
-const APPROACH_SPEED_MULT := 1.8
+const WALK_HEARD_RADIUS := 5.0     # noise at least this loud (walking) makes her hurry to it
+const WALK_HURRY_MULT := 1.6
+const RUSH_SPEED := 6.0            # a sprint brings her at a run, faster than you can sprint (5.5)
+const RUSH_BLUR_PER_M := 0.22      # far away she only hears roughly where: error grows with distance
 ## Searching: how willing she is to open hiding spots near where she lost you.
 const LOCKER_CHECK_RADIUS := 7.0
 ## Fog hides you from her too: she can see about FOG_VISIBILITY / fog_density metres.
@@ -53,6 +56,7 @@ var patrol_points: Array[Vector3] = []
 ## While > 0, patrol/retreat points closer than this to the player are avoided.
 ## The Director raises this during relief so she stays away.
 var avoid_radius := 22.0
+var stalk_bias := 0.0   # during pressure: chance to patrol one of the points nearest the player
 var speed_mult := 1.0
 var state: State = State.PATROL
 var alert := 0.0
@@ -84,6 +88,9 @@ var _scan_base := 0.0
 var _scan_t := 0.0
 var _walk_timer := 6.0
 var _stuck_t := 0.0
+var _progress_clock := 0.0
+var _progress_from := Vector3.ZERO
+var _stuck_level := 0
 var _approach_mult := 1.0
 var _prev_patrol := Vector3.INF
 var _inspect_target: Locker
@@ -105,6 +112,23 @@ var _retreat_time := 0.0
 var _last_patrol := Vector3.INF
 var _repath := 0.0
 var _gait := 0.0
+var _rush_t := 0.0          # a burst of hurrying (she suspects something)
+var _burst_clock := 8.0     # time until she next decides to hurry or stop for no reason you can see
+var _drift_t := randf() * 50.0
+var _look_off := 0.0        # her head sweeps left and right as she walks
+var _rush_pause := false
+var _pending_check := Vector3.INF
+var _anim: AnimationPlayer
+var _arms: ArmsOut
+var _arms_goal := 0.0
+var _catching := false
+var _noticing := false
+var _anim_name := ""
+
+const MODEL := "res://assets/ghost/kichkandi.glb"
+## Skin look: "original", "corpse", "drowned", "burnt" or "mummy" (see docs/ghost_looks and level/ghost_gallery.tscn).
+const DESIGN := "wraith2"
+const SHAWL_SHADER := preload("res://ghost/shawl.gdshader")
 
 
 func _ready() -> void:
@@ -202,7 +226,10 @@ func _build_vision_fan() -> void:
 	add_child(vision_fan)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _arms:
+		_arms.amount = move_toward(_arms.amount, _arms_goal, delta * 3.0)
+		_arms.forward = -global_transform.basis.z
 	if player != null and vision_fan.visible:
 		var r := current_sight_range()
 		vision_fan.scale = Vector3(r, 1.0, r)
@@ -211,25 +238,63 @@ func _process(_delta: float) -> void:
 func _build_visual() -> void:
 	_body = Node3D.new()
 	add_child(_body)
-	var mesh := MeshInstance3D.new()
-	var cm := CapsuleMesh.new()
-	cm.radius = 0.35
-	cm.height = 1.8
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.7, 0.72, 0.75)
-	mat.emission_enabled = true
-	mat.emission = Color(0.45, 0.5, 0.55)
-	mat.emission_energy_multiplier = 0.35
-	cm.material = mat
-	mesh.mesh = cm
-	mesh.position.y = 0.9
-	_body.add_child(mesh)
+	if ResourceLoader.exists(MODEL):
+		var model: Node3D = (load(MODEL) as PackedScene).instantiate()
+		model.rotation.y = PI          # the model faces +Z; she walks toward -Z
+		_body.add_child(model)
+		GhostDesign.apply(model, DESIGN)
+		_anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		var sk := model.find_child("Skeleton3D", true, false) as Skeleton3D
+		if sk:
+			_arms = ArmsOut.new()
+			sk.add_child(_arms)
+		if _anim:
+			for n in _anim.get_animation_list():
+				_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+			_play("idle")
+		for m in model.find_children("*", "MeshInstance3D", true, false):
+			if "shawl" in String(m.name).to_lower():
+				_flutter_shawl(m as MeshInstance3D)
+	else:
+		var mesh := MeshInstance3D.new()
+		var cm := CapsuleMesh.new()
+		cm.radius = 0.35
+		cm.height = 1.8
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.7, 0.72, 0.75)
+		mat.emission_enabled = true
+		mat.emission = Color(0.45, 0.5, 0.55)
+		mat.emission_energy_multiplier = 0.35
+		cm.material = mat
+		mesh.mesh = cm
+		mesh.position.y = 0.9
+		_body.add_child(mesh)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(0.55, 0.7, 1.0)
 	glow.light_energy = 0.7
 	glow.omni_range = 5.0
 	glow.position.y = 1.2
 	_body.add_child(glow)
+
+
+func _flutter_shawl(m: MeshInstance3D) -> void:
+	if m.material_override is ShaderMaterial:
+		return   # the design already gave the shawl its flutter shader
+	var src := m.get_active_material(0) as BaseMaterial3D
+	var sm := ShaderMaterial.new()
+	sm.shader = SHAWL_SHADER
+	if src and src.albedo_texture:
+		sm.set_shader_parameter("albedo_tex", src.albedo_texture)
+	m.material_override = sm
+
+
+func _play(anim: String, speed := 1.0) -> void:
+	if _anim == null or not _anim.has_animation(anim):
+		return
+	if _anim_name != anim:
+		_anim_name = anim
+		_anim.play(anim, 0.3)
+	_anim.speed_scale = speed
 
 
 func activate() -> void:
@@ -245,8 +310,10 @@ func activate() -> void:
 
 ## Player noise. Connected to Player.noise_emitted.
 func hear(pos: Vector3, radius: float) -> void:
-	if not active or global_position.distance_to(pos) > radius:
+	if not active:
 		return
+	if radius < SPRINT_HEARD_RADIUS and global_position.distance_to(pos) > radius:
+		return   # (a sprint is heard from anywhere; everything else only within its radius)
 	# Already opening a hiding spot: she is committed and finishes the job first.
 	if _inspect_target != null and state == State.SEARCH:
 		return
@@ -257,14 +324,33 @@ func hear(pos: Vector3, radius: float) -> void:
 		State.HUNT:
 			_last_known = pos
 		State.RETREAT:
-			# Walking away, but not deaf: very close noise still turns her around.
-			if global_position.distance_to(pos) <= RETREAT_HEARING:
-				_investigate(pos)
-				_approach_mult = APPROACH_SPEED_MULT if radius >= SPRINT_HEARD_RADIUS else 1.0
+			# Walking away, but not deaf: close noise turns her around, and a sprint always does.
+			if radius >= SPRINT_HEARD_RADIUS or global_position.distance_to(pos) <= RETREAT_HEARING:
+				_react_to_noise(pos, radius)
 		_:
-			_investigate(pos)
-			# A sprint is unmistakable: she hurries to the spot instead of strolling.
-			_approach_mult = APPROACH_SPEED_MULT if radius >= SPRINT_HEARD_RADIUS else 1.0
+			_react_to_noise(pos, radius)
+
+
+## How she reacts to a sound. Walking: she hurries over. SPRINTING: she rushes at once from anywhere
+## in the palace, at a run, toward the AREA of the noise (she never knows exactly where you are).
+func _react_to_noise(pos: Vector3, radius: float) -> void:
+	var rush := radius >= SPRINT_HEARD_RADIUS
+	var target := pos
+	if rush:
+		var blur := clampf(global_position.distance_to(pos) * RUSH_BLUR_PER_M, 1.5, 9.0)
+		var a := randf() * TAU
+		target = pos + Vector3(cos(a), 0, sin(a)) * randf() * blur
+	var was_rushing := state == State.INVESTIGATE and _approach_mult >= RUSH_SPEED / SPEEDS[State.INVESTIGATE] - 0.01
+	_investigate(target)
+	_last_known = target
+	if rush:
+		_approach_mult = RUSH_SPEED / SPEEDS[State.INVESTIGATE]
+		if not was_rushing:
+			_speak("hiss", 3.0)
+	elif radius >= WALK_HEARD_RADIUS:
+		_approach_mult = WALK_HURRY_MULT
+	else:
+		_approach_mult = 1.0
 
 
 ## The player got into a hiding spot. If she saw it happen she will go straight there.
@@ -280,8 +366,44 @@ func on_player_hid(locker: Locker, witnessed: bool) -> void:
 
 
 func _catch() -> void:
+	if _catching:
+		return
+	_catching = true
 	active = false
+	velocity = Vector3.ZERO
+	_run_catch()
+
+
+## Caught: she screams, throws her arms out and the camera drops to the floor beneath her.
+func _run_catch() -> void:
+	var to := player.global_position - global_position
+	rotation.y = atan2(-to.x, -to.z)
+	_play("idle")
+	_arms_goal = 1.0
+	_scream(12.0)
+	player.begin_caught(self)
+	# she closes the last step and leans over you
+	var land := player.global_position + (global_position - player.global_position).normalized() * 0.95
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "global_position", Vector3(land.x, global_position.y, land.z), 0.7).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(_body, "rotation:x", -0.5, 1.2).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(1.5).timeout
+	_scream(16.0)
+	await get_tree().create_timer(1.4).timeout
 	caught_player.emit()
+
+
+func _scream(db: float) -> void:
+	_speak("screech", db)
+	_voice.max_db = 12.0
+	if _voice_clips.has("screech"):
+		var flat := AudioStreamPlayer.new()      # also straight into your head, not just from her direction
+		flat.stream = _voice_clips["screech"]
+		flat.volume_db = db - 6.0
+		flat.pitch_scale = randf_range(0.85, 0.95)
+		add_child(flat)
+		flat.finished.connect(flat.queue_free)
+		flat.play()
 
 
 ## How dangerous she is to a hiding spot right now, for the on-screen cue:
@@ -334,6 +456,8 @@ func _physics_process(delta: float) -> void:
 	if not active or player == null:
 		return
 	_perceive(delta)
+	if _grace_hold(delta):
+		return
 	match state:
 		State.PATROL: _tick_patrol(delta)
 		State.INVESTIGATE: _tick_investigate(delta)
@@ -341,6 +465,26 @@ func _physics_process(delta: float) -> void:
 		State.HUNT: _tick_hunt(delta)
 		State.RETREAT: _tick_retreat(delta)
 	_animate(delta)
+
+
+## She has noticed something but is not sure: she stops, turns to stare. If you break the line of
+## sight inside the grace window she goes to check where you were; if not, she rushes you.
+func _grace_hold(delta: float) -> bool:
+	var watching := (sees_player or lit_by_beam) and alert > 0.05 and alert < 1.0 and state != State.HUNT
+	if watching:
+		if not _noticing:
+			_noticing = true
+			_speak("hiss", -4.0)
+		velocity = Vector3.ZERO
+		rotation.y = lerp_angle(rotation.y, _yaw_toward(player.global_position), 7.0 * delta)
+		_animate(delta)
+		return true
+	if _noticing:
+		_noticing = false
+		if alert > 0.12 and alert < 1.0 and state != State.HUNT:
+			_rush_t = 3.0                       # you slipped out of sight: she hurries to where you were
+			_investigate(_last_known)
+	return false
 
 
 func current_sight_range() -> float:
@@ -363,7 +507,10 @@ func _perceive(delta: float) -> void:
 		_last_known = player.global_position
 		# Seeing you is fastest; a beam on her back is only slightly slower.
 		var rate := 1.0 if sees_player else 0.7
-		alert = minf(1.0, alert + rate * delta / Difficulty.value("notice_time"))
+		# Grace window: she needs a moment to be sure, longer the further away you are.
+		var dist := global_position.distance_to(player.global_position)
+		var grace: float = Difficulty.value("spot_grace") * clampf(dist / 12.0, 0.35, 1.6)
+		alert = minf(1.0, alert + rate * delta / grace)
 		if alert >= 1.0 and state != State.HUNT:
 			_enter(State.HUNT)
 	else:
@@ -416,8 +563,11 @@ func _line_clear(from: Vector3, to: Vector3) -> bool:
 
 func _can_see_player() -> bool:
 	# One check per body point: any exposed part of you (e.g. a head over a crate) gives you away.
+	var crack := CRACK_SIGHT_RANGE
+	if player.is_hidden and player.current_locker() != null:
+		crack = player.current_locker().crack_sight_range
 	for target in player.body_points():
-		if player.is_hidden and global_position.distance_to(target) > CRACK_SIGHT_RANGE:
+		if player.is_hidden and global_position.distance_to(target) > crack:
 			continue  # a small eye in a dark crack: only seen from close by
 		if can_see_point(target):
 			return true
@@ -490,11 +640,31 @@ func _tick_patrol(delta: float) -> void:
 	if suspicion > SUSPICION_TURN and _pause <= 0.0:
 		_begin_pause(1.5)
 		_scan_base = _yaw_toward(player.global_position)
+		if randf() < 0.55:       # she suspects something: afterwards she hurries to where it was
+			_pending_check = player.global_position + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
 		return
 	if _pause > 0.0:
 		_pause -= delta
 		_scan(delta)
+		if _pause <= 0.0 and _pending_check != Vector3.INF:
+			var c := _pending_check
+			_pending_check = Vector3.INF
+			_rush_t = 4.0
+			_investigate(c)
 		return
+	# Moods: slow scanning walk, now and then a hurried burst, then a stop to listen.
+	_burst_clock -= delta
+	if _burst_clock <= 0.0:
+		_burst_clock = randf_range(5.0, 12.0)
+		if randf() < 0.55:
+			_rush_t = randf_range(1.5, 3.5)
+			_rush_pause = true
+	if _rush_t > 0.0:
+		_rush_t -= delta
+		if _rush_t <= 0.0 and _rush_pause:
+			_rush_pause = false
+			_begin_pause(randf_range(1.8, 3.5), randf() < 0.5)
+			return
 	if not _has_target:
 		_set_target(_pick_patrol_point())
 		return
@@ -644,11 +814,24 @@ func _step(delta: float) -> void:
 		return
 	dir = dir.normalized()
 	var speed: float = SPEEDS[state] * speed_mult * (_approach_mult if state == State.INVESTIGATE else 1.0)
+	_drift_t += delta
+	_look_off = sin(_drift_t * 0.9) * 0.45 + sin(_drift_t * 0.37 + 1.3) * 0.3
+	if state == State.PATROL:
+		# slow, uneven, listening walk; faster in a burst
+		speed *= 0.72 + 0.14 * sin(_drift_t * 0.45) + 0.08 * sin(_drift_t * 1.3)
+		if _rush_t > 0.0:
+			speed *= 2.7
+	elif state == State.INVESTIGATE and _rush_t > 0.0:
+		_rush_t -= delta
+		speed *= 1.7
+	elif state == State.SEARCH:
+		speed *= 0.8
 	velocity = Vector3(dir.x * speed, 0.0, dir.z * speed)
 	var before := global_position
 	move_and_slide()
 	_check_stuck(before, speed, delta)
-	rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), 8.0 * delta)
+	var off := _look_off if (state == State.PATROL or state == State.SEARCH) and _rush_t <= 0.0 else _look_off * 0.2
+	rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z) + off, 5.0 * delta)
 
 
 ## Standing still: stop moving and remember which way she was facing.
@@ -674,23 +857,51 @@ func _yaw_toward(point: Vector3) -> float:
 
 ## How long she stays at a waypoint: usually a while, sometimes a long, unsettling lurk.
 func _linger_time() -> float:
-	return randf_range(12.0, 20.0) if randf() < 0.2 else randf_range(5.0, 12.0)
+	return randf_range(10.0, 16.0) if randf() < 0.15 else randf_range(2.0, 6.0)
 
 
-## Safety net: if she is trying to move but makes almost no progress, give her a new
-## route (and a small nudge back to the middle of the navmesh).
-func _check_stuck(before: Vector3, speed: float, delta: float) -> void:
-	var moved := before.distance_to(global_position)
-	if moved < 0.1 * speed * delta:
-		_stuck_t += delta
-	else:
-		_stuck_t = 0.0
-	if _stuck_t > 1.2:
-		_stuck_t = 0.0
+## Safety net, the way most games do it: if she is trying to move but has made almost no
+## progress for ~2 s (wedged on a corner, or sliding back and forth), nudge her a few
+## centimetres toward her next waypoint so the player never notices. Each failed nudge
+## grows a little; only after several does she re-snap to the navmesh and re-plan.
+func _check_stuck(_before: Vector3, speed: float, delta: float) -> void:
+	_progress_clock += delta
+	if _progress_clock < 1.2:
+		return
+	_progress_clock = 0.0
+	var moved := _progress_from.distance_to(global_position)
+	_progress_from = global_position
+	if moved > 0.2 * speed * 1.2:
+		_stuck_level = 0
+		return
+	_stuck_level += 1
+	var to_next := _nav.get_next_path_position() - global_position
+	to_next.y = 0.0
+	var dir := to_next.normalized() if to_next.length() > 0.01 else -global_transform.basis.z
+	var side := dir.cross(Vector3.UP)
+	var nudge := minf(0.06 * _stuck_level, 0.35)     # 6 cm, 12 cm, ... never more than 35 cm
+	global_position += dir * nudge + side * nudge * (0.5 if _stuck_level % 2 == 0 else -0.5)
+	if _stuck_level >= 3:
 		var on_mesh := NavigationServer3D.map_get_closest_point(_nav.get_navigation_map(), global_position)
 		global_position = Vector3(on_mesh.x, global_position.y, on_mesh.z)
-		if state == State.PATROL:
-			_has_target = false
+		_nav.target_position = _nav.target_position   # fresh path
+	if _stuck_level >= 4:
+		# Hop: jump 2 m ahead along the navmesh path, but only when the player is not looking her way.
+		var seen: bool = player != null and player.camera.is_position_in_frustum(global_position + Vector3(0, 1.0, 0)) and global_position.distance_to(player.global_position) < 40.0
+		if not seen:
+			var path := _nav.get_current_navigation_path()
+			var ahead := global_position
+			for pt in path:
+				if pt.distance_to(global_position) > 2.0:
+					ahead = pt
+					break
+			var snapped := NavigationServer3D.map_get_closest_point(_nav.get_navigation_map(), global_position.move_toward(ahead, 2.0))
+			global_position = Vector3(snapped.x, global_position.y, snapped.z)
+			_stuck_level = 2
+			_progress_from = global_position
+	if _stuck_level >= 6:
+		_has_target = false                             # give up on this waypoint and pick another
+		_stuck_level = 0
 
 
 func _pick_patrol_point() -> Vector3:
@@ -702,13 +913,22 @@ func _pick_patrol_point() -> Vector3:
 		if p.distance_to(ppos) >= avoid_radius:
 			options.append(p)
 	var choice: Vector3 = options.pick_random() if not options.is_empty() else _farthest_point_from_player()
+	if avoid_radius <= 0.0 and randf() < stalk_bias:
+		# Stalking: she works the neighbourhood you are in (never your exact spot).
+		var near: Array[Vector3] = []
+		for p in patrol_points:
+			if p.distance_to(global_position) >= 3.0 and p != _last_patrol:
+				near.append(p)
+		near.sort_custom(func(a: Vector3, b: Vector3): return a.distance_to(ppos) < b.distance_to(ppos))
+		if not near.is_empty():
+			choice = near[randi() % mini(3, near.size())]
 	# Now and then she doubles back to the place she just came from.
 	if randf() < 0.25 and _prev_patrol != Vector3.INF and _prev_patrol != choice \
 			and _prev_patrol.distance_to(ppos) >= avoid_radius and _prev_patrol.distance_to(global_position) > 3.0:
 		choice = _prev_patrol
 	_prev_patrol = _last_patrol
 	_last_patrol = choice
-	return choice
+	return choice + Vector3(randf_range(-2.2, 2.2), 0, randf_range(-2.2, 2.2))   # never the same exact route
 
 
 func _farthest_point_from_player() -> Vector3:
@@ -759,6 +979,16 @@ func _tick_voice(delta: float) -> void:
 ## Placeholder for her uneven, limping gait (visual only for now).
 func _animate(delta: float) -> void:
 	_tick_voice(delta)
+	if _anim:
+		var v := velocity.length()
+		if v > 4.0:
+			_play("run", clampf(v / 6.0, 0.8, 1.3))
+		elif v > 0.1:
+			_play("walk", clampf(v / 1.2, 0.6, 2.0))
+		elif state == State.SEARCH or state == State.INVESTIGATE or lingering:
+			_play("search")
+		else:
+			_play("idle")
 	if velocity.length() > 0.1:
 		_stride += velocity.length() * delta
 		if _stride >= 1.7:
@@ -766,9 +996,10 @@ func _animate(delta: float) -> void:
 			_step_heavy.play()
 			get_tree().create_timer(0.38).timeout.connect(_step_drag.play)
 		_gait += delta * velocity.length()
-		_body.rotation.z = sin(_gait * 2.2) * 0.07 + sin(_gait * 1.1 + 1.0) * 0.05
-		_body.position.y = absf(sin(_gait * 1.1)) * 0.04
-	else:
+		if _anim == null:
+			_body.rotation.z = sin(_gait * 2.2) * 0.07 + sin(_gait * 1.1 + 1.0) * 0.05
+			_body.position.y = absf(sin(_gait * 1.1)) * 0.04
+	elif _anim == null:
 		_body.rotation.z = lerpf(_body.rotation.z, 0.0, 4.0 * delta)
 	# When listening at a hiding spot she leans toward it.
 	var lean_target := 0.2 if (_inspect_target != null and _inspect_left > 0.0) else 0.0

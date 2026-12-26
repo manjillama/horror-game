@@ -17,17 +17,17 @@
 			"mesh":0,
 			"name":"rubble",
 			"rotation":[
-				-0.5060410499572754,
-				0.04293361306190491,
-				-0.8080423474311829,
-				0.29857492446899414
+				0.0739126205444336,
+				0.7844275236129761,
+				-0.46828582882881165,
+				0.3998985290527344
 			]
 		}
 	],
 	"materials":[
 		{
 			"doubleSided":true,
-			"name":"wall",
+			"name":"stone",
 			"normalTexture":{
 				"index":0,
 				"scale":1.2000000476837158
@@ -42,7 +42,7 @@
 		},
 		{
 			"doubleSided":true,
-			"name":"stone",
+			"name":"wall",
 			"normalTexture":{
 				"index":2,
 				"scale":1.2000000476837158
@@ -102,16 +102,6 @@
 	"images":[
 		{
 			"mimeType":"image/png",
-			"name":"plaster_brick_normal",
-			"uri":"tex/plaster_brick_normal.png"
-		},
-		{
-			"mimeType":"image/png",
-			"name":"plaster_brick_albedo",
-			"uri":"tex/plaster_brick_albedo.png"
-		},
-		{
-			"mimeType":"image/png",
 			"name":"stone_old_normal",
 			"uri":"tex/stone_old_normal.png"
 		},
@@ -119,125 +109,135 @@
 			"mimeType":"image/png",
 			"name":"stone_old_albedo",
 			"uri":"tex/stone_old_albedo.png"
+		},
+		{
+			"mimeType":"image/png",
+			"name":"plaster_brick_normal",
+			"uri":"tex/plaster_brick_normal.png"
+		},
+		{
+			"mimeType":"image/png",
+			"name":"plaster_brick_albedo",
+			"uri":"tex/plaster_brick_albedo.png"
 		}
 	],
 	"accessors":[
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":1746,
+			"count":1576,
 			"max":[
-				0.4559098780155182,
-				0.405068963766098,
-				0.5140551924705505
+				0.7283918261528015,
+				0.7964308261871338,
+				0.5458047986030579
 			],
 			"min":[
-				-0.7814273834228516,
-				-0.6869943737983704,
-				-0.8786594867706299
+				-0.7704154253005981,
+				-0.6547096967697144,
+				-0.6581530570983887
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":1746,
+			"count":1576,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":1746,
+			"count":1576,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
 			"componentType":5123,
-			"count":4860,
+			"count":4212,
 			"type":"SCALAR"
 		},
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":1372,
+			"count":1520,
 			"max":[
-				0.49687328934669495,
-				0.24447882175445557,
-				0.7445133328437805
+				0.7533093690872192,
+				0.6139357089996338,
+				0.4649626314640045
 			],
 			"min":[
-				-0.45054298639297485,
-				-0.5880385637283325,
-				-0.2099917083978653
+				-0.6066465377807617,
+				-0.507689356803894,
+				-0.6638229489326477
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":5,
 			"componentType":5126,
-			"count":1372,
+			"count":1520,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":6,
 			"componentType":5126,
-			"count":1372,
+			"count":1520,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":7,
 			"componentType":5123,
-			"count":3564,
+			"count":4212,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":20952,
+			"byteLength":18912,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":20952,
-			"byteOffset":20952,
+			"byteLength":18912,
+			"byteOffset":18912,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":13968,
-			"byteOffset":41904,
+			"byteLength":12608,
+			"byteOffset":37824,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":9720,
-			"byteOffset":55872,
+			"byteLength":8424,
+			"byteOffset":50432,
 			"target":34963
 		},
 		{
 			"buffer":0,
-			"byteLength":16464,
-			"byteOffset":65592,
+			"byteLength":18240,
+			"byteOffset":58856,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":16464,
-			"byteOffset":82056,
+			"byteLength":18240,
+			"byteOffset":77096,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":10976,
-			"byteOffset":98520,
+			"byteLength":12160,
+			"byteOffset":95336,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":7128,
-			"byteOffset":109496,
+			"byteLength":8424,
+			"byteOffset":107496,
 			"target":34963
 		}
 	],
@@ -249,7 +249,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":116624,
+			"byteLength":115920,
 			"uri":"rubble.bin"
 		}
 	]

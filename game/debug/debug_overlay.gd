@@ -17,6 +17,7 @@ var _panel: PanelContainer
 var _message: Label
 var _ring: MeshInstance3D
 var _shown := true
+var _helpers := true     # H: the red vision cone and yellow noise ring (off = rely on eyes and ears)
 
 
 func _ready() -> void:
@@ -61,7 +62,7 @@ func _ready() -> void:
 	cb.toggled.connect(func(on: bool): ghost.debug_beacon.visible = on)
 	box.add_child(cb)
 	var hint := Label.new()
-	hint.text = "WASD move   Shift sprint   F flashlight   C crouch\nQ/E lean   Space peek up   Click hide/leave locker (Space = hold breath)   Esc free mouse\nF3 hide this   F4 training cues   F10 next monitor   F11 fullscreen"
+	hint.text = "WASD move   Shift sprint   F flashlight   C crouch\nQ/E lean   Space peek up   Click hide/leave locker (Space = hold breath)   Esc free mouse\nF3 hide this   H red/yellow guides on/off   F4 training cues   F10 next monitor   F11 fullscreen"
 	box.add_child(hint)
 
 	_message = Label.new()
@@ -117,6 +118,8 @@ func show_message(text: String) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F4 and hud != null:
 		hud.show_cues = not hud.show_cues  # training cues (colored hiding messages)
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_H:
+		_helpers = not _helpers
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
 		_shown = not _shown
 		_label.visible = _shown
@@ -125,10 +128,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	var r := player.current_noise_radius()
-	_ring.visible = _shown and r > 0.1
+	_ring.visible = _shown and _helpers and r > 0.1
 	_ring.scale = Vector3(maxf(r, 0.01), 1.0, maxf(r, 0.01))
 
-	ghost.vision_fan.visible = _shown and ghost.state != Ghost.State.HUNT
+	ghost.vision_fan.visible = _shown and _helpers and ghost.state != Ghost.State.HUNT
 	var dist := ghost.global_position.distance_to(player.global_position)
 	_label.text = "PLAYER  %s   heard within %.1f m\nGHOST   %s   alert %d%%   sees you: %s   beam on her: %s   senses you: %d%%   dist %.1f m   sight %.0f m\nPEEK  grace %.2f / %.2f s   peeking: %s   she is watching: %s   hidden: %s\nDIRECTOR  %s   menace %d / 100   phase time %ds\nFPS %d" % [
 		Player.Stance.keys()[player.stance] + (" (crouched)" if player.is_crouching() else ""), r,

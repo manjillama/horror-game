@@ -30,6 +30,8 @@ var patrol_points: Array[Vector3] = PATROL_POINTS.duplicate()
 var player_start := Vector3(0, 0.05, 6)
 var ghost_start := Vector3(0, 0.0, -30)
 var overlay: DebugOverlay
+## Free roam: no ghost at all (she is parked out of the world and never activated).
+var free_roam := false
 
 var player: Player
 var ghost: Ghost
@@ -153,9 +155,26 @@ func _wall_run(a: Vector3, b: Vector3, along_x: bool, gaps: Array) -> void:
 		var g0: float = g[0] - g[1] / 2.0
 		var g1: float = g[0] + g[1] / 2.0
 		_wall_seg(cursor, g0, cross_c, thick_a, along_x, 0.0, WALL_H)
-		_wall_seg(g0, g1, cross_c, thick_a, along_x, DOOR_H, WALL_H)  # lintel over doorway
+		if g.size() >= 4:   # a window: [centre, width, sill height, top height]
+			_register_window(along_x, g[0], cross_c, g[1], g[2], g[3])
+			_wall_seg(g0, g1, cross_c, thick_a, along_x, 0.0, g[2])
+			_wall_seg(g0, g1, cross_c, thick_a, along_x, g[3], WALL_H)
+		else:
+			_wall_seg(g0, g1, cross_c, thick_a, along_x, DOOR_H, WALL_H)  # lintel over doorway
 		cursor = g1
 	_wall_seg(cursor, end, cross_c, thick_a, along_x, 0.0, WALL_H)
+
+
+## A window big enough to climb through becomes a vault point the player can use (see Player).
+func _register_window(along_x: bool, centre: float, cross_c: float, width: float, sill: float, top: float) -> void:
+	if width < 1.0 or top - sill < 1.2:
+		return
+	var n := Node3D.new()
+	n.position = Vector3(centre, 0, cross_c) if along_x else Vector3(cross_c, 0, centre)
+	n.set_meta("axis", Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0))
+	n.set_meta("width", width)
+	n.add_to_group("vault_window")
+	add_child(n)
 
 
 func _wall_seg(s0: float, s1: float, cross_c: float, thick: float, along_x: bool, y0: float, y1: float) -> void:
@@ -251,8 +270,10 @@ func _after_spawn() -> void:
 ## Bake the navigation mesh from the level colliders, then release the ghost.
 func _start_ai() -> void:
 	var nm := NavigationMesh.new()
-	nm.agent_radius = 0.5
+	nm.agent_radius = 0.6
 	nm.agent_height = 2.0
+	nm.cell_height = 0.1
+	nm.agent_max_climb = 0.1         # she cannot step over stools, low walls or the dais: do not route her over them
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
 	nav_region.navigation_mesh = nm
@@ -264,6 +285,11 @@ func _start_ai() -> void:
 		await get_tree().physics_frame
 		if not NavigationServer3D.map_get_path(map, ghost.global_position, player.global_position, true).is_empty():
 			break
+	if free_roam:
+		ghost.visible = false
+		ghost.global_position = Vector3(0, -80, 0)
+		director.set_process(false)
+		return
 	ghost.activate()
 
 

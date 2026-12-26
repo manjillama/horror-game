@@ -13,6 +13,19 @@
 ## Threat
 - **Kichkandi**: vengeful spirit of Nepali folklore (feet turned backward).
 - Her true name/identity is intentionally undecided (possibly Nalini, a former queen). Do NOT lock this in.
+- **Look (working design)**: very tall, thin, hunched; long black hair hides the face
+  (a narrow parting shows the nose); feet turned backward; tattered faded-red sari with a trailing hem; overlong arms,
+  long fingers, dark claw nails; pale grey-blue skin. Traditional jewellery, tarnished by centuries: septum ring (nath)
+  and nostril studs, maang tikka, jhumka earrings, hasuli collar plus green-bead tilhari necklaces and a pendant,
+  armlets, stacked red/gold wrist bangles, silver anklets (payal) with bells, toe rings.
+  **Realistic version (current)**: `tools/blender/make_ghost_real.py` builds her on the MPFB/MakeHuman human
+  (Blender extension MPFB 2.0.18 + makehuman_system_assets_cc0, both free/CC0 output, installed in Blender's own
+  folders, not the repo). It reshapes, tints the skin corpse-grey, poses the `game_engine` rig (hunch, backward feet),
+  grows ~1500 gravity-fallen hair strands, cloth-simulates the sari, and fits the jewellery. The older primitive Blender-box version was a toy-like dead end and has been removed.
+  **Floating shawl (pallu)**: fitted across the chest from the right hip over the left shoulder, then the long end
+  hangs in mid-air behind her as if in a wind nobody else feels. It is its own mesh with a per-vertex `float`
+  attribute (0 = fitted, 1 = free) so the game can flutter only the free end (vertex shader or bone chain).
+  Movement ideas: jerky, uneven gait; head twitches when listening; bangles and anklets can jingle (audio cue).
 
 ## Player goal
 - Reach the exit / recover an item. Undecided; just needs to give the hunt a direction.

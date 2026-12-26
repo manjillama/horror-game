@@ -105,7 +105,7 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":1479,
+			"count":1497,
 			"max":[
 				1.3085640668869019,
 				2.0970773696899414,
@@ -121,103 +121,103 @@
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":1479,
+			"count":1497,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":1479,
+			"count":1497,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
 			"componentType":5123,
-			"count":4251,
+			"count":4305,
 			"type":"SCALAR"
 		},
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":370,
+			"count":382,
 			"max":[
 				1.0167158842086792,
-				1.9043333530426025,
+				1.9171327352523804,
 				0.5249999761581421
 			],
 			"min":[
-				-1.1094393730163574,
+				-1.0874385833740234,
 				0.29730111360549927,
-				-0.5675101280212402
+				-0.5727162957191467
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":5,
 			"componentType":5126,
-			"count":370,
+			"count":382,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":6,
 			"componentType":5126,
-			"count":370,
+			"count":382,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":7,
 			"componentType":5123,
-			"count":879,
+			"count":903,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":17748,
+			"byteLength":17964,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":17748,
-			"byteOffset":17748,
+			"byteLength":17964,
+			"byteOffset":17964,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":11832,
-			"byteOffset":35496,
+			"byteLength":11976,
+			"byteOffset":35928,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":8502,
-			"byteOffset":47328,
+			"byteLength":8610,
+			"byteOffset":47904,
 			"target":34963
 		},
 		{
 			"buffer":0,
-			"byteLength":4440,
-			"byteOffset":55832,
+			"byteLength":4584,
+			"byteOffset":56516,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":4440,
-			"byteOffset":60272,
+			"byteLength":4584,
+			"byteOffset":61100,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":2960,
-			"byteOffset":64712,
+			"byteLength":3056,
+			"byteOffset":65684,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1758,
-			"byteOffset":67672,
+			"byteLength":1806,
+			"byteOffset":68740,
 			"target":34963
 		}
 	],
@@ -229,7 +229,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":69432,
+			"byteLength":70548,
 			"uri":"bed.bin"
 		}
 	]

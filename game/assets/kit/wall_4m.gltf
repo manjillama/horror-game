@@ -48,6 +48,28 @@
 				"metallicFactor":0,
 				"roughnessFactor":0.9200000166893005
 			}
+		},
+		{
+			"doubleSided":true,
+			"name":"brick_exposed",
+			"normalTexture":{
+				"index":4
+			},
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.41999998688697815,
+					0.4000000059604645,
+					0.3799999952316284,
+					1
+				],
+				"baseColorTexture":{
+					"index":5
+				},
+				"metallicFactor":0,
+				"metallicRoughnessTexture":{
+					"index":6
+				}
+			}
 		}
 	],
 	"meshes":[
@@ -71,6 +93,15 @@
 					},
 					"indices":7,
 					"material":1
+				},
+				{
+					"attributes":{
+						"POSITION":8,
+						"NORMAL":9,
+						"TEXCOORD_0":10
+					},
+					"indices":11,
+					"material":2
 				}
 			]
 		}
@@ -91,6 +122,18 @@
 		{
 			"sampler":0,
 			"source":3
+		},
+		{
+			"sampler":0,
+			"source":4
+		},
+		{
+			"sampler":0,
+			"source":5
+		},
+		{
+			"sampler":0,
+			"source":6
 		}
 	],
 	"images":[
@@ -113,125 +156,198 @@
 			"mimeType":"image/png",
 			"name":"stone_old_albedo",
 			"uri":"tex/stone_old_albedo.png"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"medieval_red_brick_nor",
+			"uri":"tex/medieval_red_brick_nor.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"medieval_red_brick_diff",
+			"uri":"tex/medieval_red_brick_diff.jpg"
+		},
+		{
+			"mimeType":"image/png",
+			"name":"medieval_red_brick_rough",
+			"uri":"tex/medieval_red_brick_rough.png"
 		}
 	],
 	"accessors":[
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":4994,
+			"count":16873,
 			"max":[
 				2.0299999713897705,
-				3.4300003051757812,
-				0.30000001192092896
+				3.4320435523986816,
+				0.30701160430908203
 			],
 			"min":[
 				-2.0299999713897705,
-				0.2972746193408966,
-				-0.30000001192092896
+				-0.0029281717725098133,
+				-0.3061080276966095
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":4994,
+			"count":16873,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":4994,
+			"count":16873,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
 			"componentType":5123,
-			"count":13647,
+			"count":44055,
 			"type":"SCALAR"
 		},
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":109,
+			"count":2107,
 			"max":[
 				2.0199999809265137,
-				0.34999996423721313,
-				0.2199999988079071
+				0.35330700874328613,
+				0.23268383741378784
 			],
 			"min":[
 				-2.0199999809265137,
-				-1.4901161193847656e-08,
-				-0.2199999988079071
+				-0.0029281717725098133,
+				-0.2290569692850113
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":5,
 			"componentType":5126,
-			"count":109,
+			"count":2107,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":6,
 			"componentType":5126,
-			"count":109,
+			"count":2107,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":7,
 			"componentType":5123,
-			"count":363,
+			"count":9816,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":8,
+			"componentType":5126,
+			"count":1662,
+			"max":[
+				2.0299999713897705,
+				3.4300003051757812,
+				0.29711636900901794
+			],
+			"min":[
+				-2.0039522647857666,
+				-1.4901161193847656e-08,
+				-0.30529916286468506
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":9,
+			"componentType":5126,
+			"count":1662,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":10,
+			"componentType":5126,
+			"count":1662,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":11,
+			"componentType":5123,
+			"count":3378,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":59928,
+			"byteLength":202476,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":59928,
-			"byteOffset":59928,
+			"byteLength":202476,
+			"byteOffset":202476,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":39952,
-			"byteOffset":119856,
+			"byteLength":134984,
+			"byteOffset":404952,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":27294,
-			"byteOffset":159808,
+			"byteLength":88110,
+			"byteOffset":539936,
 			"target":34963
 		},
 		{
 			"buffer":0,
-			"byteLength":1308,
-			"byteOffset":187104,
+			"byteLength":25284,
+			"byteOffset":628048,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1308,
-			"byteOffset":188412,
+			"byteLength":25284,
+			"byteOffset":653332,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":872,
-			"byteOffset":189720,
+			"byteLength":16856,
+			"byteOffset":678616,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":726,
-			"byteOffset":190592,
+			"byteLength":19632,
+			"byteOffset":695472,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":19944,
+			"byteOffset":715104,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":19944,
+			"byteOffset":735048,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":13296,
+			"byteOffset":754992,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":6756,
+			"byteOffset":768288,
 			"target":34963
 		}
 	],
@@ -243,7 +359,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":191320,
+			"byteLength":775044,
 			"uri":"wall_4m.bin"
 		}
 	]
