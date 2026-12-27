@@ -21,8 +21,13 @@ const LIST := [
 		"path": "res://level/kit_room.tscn",
 	},
 	{
-		"name": "Palace (old grey-box)",
-		"desc": "The first test level: small, four lockers.",
-		"path": "res://level/test_level.tscn",
+		"name": "Challenge: find the relics, free her",
+		"desc": "Palace layout. Find 4 hidden relics without being caught, then perform the rite at the well.",
+		"path": "res://level/challenge_level.tscn",
+	},
+	{
+		"name": "Palace (free roam, no ghost)",
+		"desc": "Courtyard, hall, two wings, six closets and four beds. Nothing hunts you: explore the palace.",
+		"path": "res://level/palace_level.tscn",
 	},
 ]

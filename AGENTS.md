@@ -13,9 +13,7 @@ Do not hard-code story into gameplay. Names live in `game/autoload/names.gd`. Pr
 
 ## Rules the owner has set (keep following them)
 - **Commit and push only when the owner asks.** Never handle, ask for, or echo credentials; git auth is each person's own (keychain).
-- **Do not commit the palace layout.** `game/level/palace_level.gd`, `.gd.uid` and `palace_level.tscn` are kept out of git (add them to your own `.git/info/exclude`)
-  because the layout depends on level design and objectives that are not decided. The challenge level (`challenge_level.*`) builds on it and is also uncommitted.
-  The palace menu entries in `game/level/scenarios.gd` are therefore not committed either. Ask the owner before changing this.
+- **Challenge mode vs story mode.** The palace in `game/level/palace_level.gd` is the map for the *challenge* mode (`challenge_level.*`: find 4 relics, perform the rite). It is committed. The **story mode** will get its own, different palace and layout later: do not grow the story around this map, and do not treat its layout as final story geography.
 - **Downloads need explicit permission.** Only CC0 sources so far (Poly Haven textures, `dl.polyhaven.org`). No licensed/unlicensed assets without asking.
 - Never ask the owner to hand over secrets; use your own tools and accounts.
 
@@ -35,7 +33,7 @@ Do not hard-code story into gameplay. Names live in `game/autoload/names.gd`. Pr
 
 ## Tests (`tools/tests/`, run with `Godot --path game --script tools/tests/<file>.gd` after copying/pointing to it)
 - `closet_hold_test.gd`: hide in a locker holding breath; expect `[closet:hold] survived 40 s`. Works on committed content.
-- `bed_hide_test.gd`, `challenge_win_test.gd` (expect `WON at rite time ~6 s`), `ghost_stuck_test.gd`, `fps_probe.gd` need the **uncommitted** challenge/palace level.
+- `bed_hide_test.gd`, `challenge_win_test.gd` (expect `WON at rite time ~6 s`), `ghost_stuck_test.gd`, `fps_probe.gd` use the challenge/palace level.
 - Measure fps with one process per spot (`fps_probe.gd -- at=x,z,yaw`); teleporting inside one process gives misleading numbers.
 - Do not claim a test passed before you have seen its output.
 

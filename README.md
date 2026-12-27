@@ -35,9 +35,10 @@ The game opens a **scenario menu**; pick a scenario with the mouse or the number
 - **Closet: she comes to listen:** you start hidden in a locker; she visits, listens, leaves. Good for testing hiding.
 - **Asset gallery:** walk past every kit piece under different lighting. No ghost.
 - **Kit room:** one room built from the Blender kit.
-- **Palace (old grey-box):** the first small test level with four lockers and the ghost hunting you. This is the older prototype layout, not the new detailed palace.
+- **Challenge: find the relics, free her:** the full detailed palace. Find 4 hidden relics without being caught, then perform the rite at the well.
+- **Palace (free roam, no ghost):** the same palace with nothing hunting you, for exploring and judging the look.
 
-The full detailed palace and the "find the relics" challenge are not in the repo yet because the level layout is still being designed. Ask the project owner if you need them.
+The palace is the challenge-mode map. Story mode will get a different palace and layout later.
 
 ## Controls
 | Action | Key |
@@ -58,7 +59,7 @@ Headless scripts live in `tools/tests/`. Example (closet test, expects `survived
 ```bash
 /Applications/Godot.app/Contents/MacOS/Godot --path game --script ../tools/tests/closet_hold_test.gd
 ```
-The other scripts need the uncommitted palace/challenge levels. See `AGENTS.md` for details.
+The other scripts use the challenge/palace level. See `AGENTS.md` for details.
 
 ## Regenerating assets (optional)
 ```bash
