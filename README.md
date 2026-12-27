@@ -2,7 +2,7 @@
 
 A first-person horror prototype (Godot 4) in the spirit of *Alien: Isolation*: an unscripted ghost hunts you through an abandoned, fog-bound palace. No weapons. Hide, listen, hold your breath.
 
-> Names and story are working titles and are not final. See [`docs/concept.md`](docs/concept.md). Working with Claude on this repo? Read [`CLAUDE.md`](CLAUDE.md) and [`docs/HANDOFF.md`](docs/HANDOFF.md) first.
+> Names and story are working titles and are not final. See [`docs/concept.md`](docs/concept.md). Working with an AI coding agent on this repo? Read [`AGENTS.md`](AGENTS.md) and [`docs/HANDOFF.md`](docs/HANDOFF.md) first.
 
 ## Requirements
 - **Godot 4.8** (standard build, not .NET): https://godotengine.org/download
@@ -57,7 +57,7 @@ Headless scripts live in `tools/tests/`. Example (closet test, expects `survived
 ```bash
 /Applications/Godot.app/Contents/MacOS/Godot --path game --script ../tools/tests/closet_hold_test.gd
 ```
-The other scripts need the uncommitted palace/challenge levels. See `CLAUDE.md` for details.
+The other scripts need the uncommitted palace/challenge levels. See `AGENTS.md` for details.
 
 ## Regenerating assets (optional)
 ```bash

@@ -1,4 +1,4 @@
-# Handoff: where we are (for teammates and their Claude sessions)
+# Handoff: where we are (for teammates and their AI agents)
 
 ## Direction
 Photoreal PS4/PS5-class horror, Alien: Isolation style AI, abandoned palace in a fog forest. Mechanics first, story later. Names/story are working titles (see `docs/concept.md`).
@@ -28,5 +28,5 @@ Hair and head jerk in motion in the level, catch cinematic with the new body, fi
 ## Rejected (do not redo)
 Stick-thin or overlong-limbed ghosts, glowing-ember skin, feral/whipping hair, hair that only floats at the bottom. The original, wraith, famine, crawler and hag designs were deleted in cleanup (see git history before the cleanup commit if you need them).
 
-## Working with Claude on this repo
-`CLAUDE.md` at the root is picked up automatically by Claude Code. Keep it and this file updated when decisions change. Share findings by committing code and docs, not chat history.
+## Working with AI agents on this repo
+`AGENTS.md` at the root is the shared instruction file (most agents read it automatically; `CLAUDE.md` just imports it for Claude Code). Keep it and this file updated when decisions change. Share findings by committing code and docs, not chat history.
