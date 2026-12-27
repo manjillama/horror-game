@@ -35,8 +35,9 @@ The game opens a **scenario menu**; pick a scenario with the mouse or the number
 - **Closet: she comes to listen:** you start hidden in a locker; she visits, listens, leaves. Good for testing hiding.
 - **Asset gallery:** walk past every kit piece under different lighting. No ghost.
 - **Kit room:** one room built from the Blender kit.
+- **Palace (old grey-box):** the first small test level with four lockers and the ghost hunting you. This is the older prototype layout, not the new detailed palace.
 
-The full palace and the "find the relics" challenge are not in the repo yet because the level layout is still being designed. Ask the project owner if you need them.
+The full detailed palace and the "find the relics" challenge are not in the repo yet because the level layout is still being designed. Ask the project owner if you need them.
 
 ## Controls
 | Action | Key |
